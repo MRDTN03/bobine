@@ -1,0 +1,111 @@
+@font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: swap }
+:root {
+  color-scheme: light dark;
+  --fond: light-dark(#fff, #121013);
+  --encre: light-dark(#1b161c, #f6f1f4);
+  --doux: light-dark(#6d6470, #a99fac);
+  --creux: light-dark(#f1eef1, #262128);
+  --corail: #ff5340;
+  --ecart: 2px;
+  --doucement: cubic-bezier(.22, .9, .24, 1);
+  --haut: env(safe-area-inset-top, 0px);
+  --bas: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+[hidden] { display: none !important }
+html, body { height: 100% }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 500 16px/1.45 Figtree, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation }
+.rond, .carte button, dialog button, .bas button { transition: transform .25s var(--doucement), opacity .18s }
+.rond:active, .carte button:active, dialog button:active, .bas button:active { transform: scale(.94); transition-duration: .09s }
+button:focus-visible { outline: 3px solid var(--corail); outline-offset: 2px }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.200; stroke-linecap: round; stroke-linejoin: round }
+.rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--creux); flex: none; padding: 0 }
+.vide { visibility: hidden }
+
+/* Accueil */
+#accueil { position: relative; min-height: 100%; overflow: hidden; background: var(--corail); color: #fff; display: grid; align-items: end }
+.mur { position: absolute; inset: -12% -20% 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; transform: rotate(-9deg); align-content: start }
+.mur img { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 14px; display: block }
+.mur div { display: grid; gap: 10px; align-content: start }
+.mur div { animation: deriver 38s ease-in-out infinite alternate; will-change: transform }
+.mur div:nth-child(even) { margin-top: -38%; animation-direction: alternate-reverse }
+@keyframes deriver { to { transform: translateY(-9%) } }
+.carte > * { animation: monter .6s var(--doucement) backwards }
+.carte > :nth-child(n+2) { animation-delay: .06s }
+.carte > :nth-child(n+4) { animation-delay: .12s }
+@keyframes monter { from { opacity: 0; transform: translateY(18px) } }
+.carte { position: relative; padding: 96px 24px calc(28px + var(--bas)); display: grid; justify-items: center; text-align: center; background: linear-gradient(transparent, var(--corail) 74px) }
+.carte h1 { font-size: 46px; line-height: 1.050; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 6px }
+.carte p { margin: 0 0 22px; max-width: 30ch; font-size: 17px; text-wrap: balance }
+.carte button { width: 100%; max-width: 360px; min-height: 54px; border-radius: 27px; font-weight: 700 }
+.carte .plein { background: #fff; color: #1b161c }
+.carte button:focus-visible { outline-color: #1b161c }
+.message { min-height: 1.450em; margin: 8px 0 0 !important; font-size: 15px !important; max-width: 40ch !important }
+
+/* Galerie */
+header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + var(--haut)) 12px 8px; background: var(--fond) }
+header h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em }
+.bandeau { display: block; width: 100%; min-height: 46px; background: var(--corail); color: #1b0805; font-weight: 700; padding: 10px 16px }
+.etat { margin: 18vh auto 0; padding: 0 28px; max-width: 42ch; text-align: center; color: var(--doux) }
+.mois h2 { position: sticky; top: calc(60px + var(--haut)); z-index: 2; margin: 0; padding: 12px 14px 9px; font-size: 17px; line-height: 1.2; font-weight: 700; background: var(--fond) }
+.mois:not(:first-child) h2 { margin-top: 10px }
+/* Hauteur connue d'avance : les mois hors écran restent vides sans faire sauter le défilement. */
+.cases { display: grid; grid-template-columns: repeat(var(--col), minmax(0, 1fr)); gap: var(--ecart); align-content: start;
+  contain: strict; height: calc(var(--lignes) * (((100vw - var(--barre, 0px)) - (var(--col) - 1) * var(--ecart)) / var(--col) * 16 / 9 + var(--ecart))) }
+.case { position: relative; padding: 0; aspect-ratio: 9/16; background: var(--creux); overflow: hidden; display: block; width: 100% }
+.case:focus-visible { outline-offset: -3px }
+.case img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s var(--doucement) }
+.case img.pret { animation: apparaitre .22s ease-out backwards }
+.case:active img { transform: scale(.95); transition-duration: .09s }
+.case.envolee > * { visibility: hidden }
+@keyframes apparaitre { from { opacity: 0 } }
+.case svg { position: absolute; right: 7px; bottom: 7px; width: 20px; height: 20px; fill: #fff; stroke: none; filter: drop-shadow(0 1px 2px #0009) }
+
+/* Menu */
+dialog { border: 0; padding: 20px 20px calc(16px + var(--bas)); margin: auto auto 0; width: 100%; max-width: 520px; border-radius: 24px 24px 0 0; background: var(--fond); color: var(--encre);
+  transform: translateY(100%); transition: transform .32s var(--doucement), display .32s allow-discrete, overlay .32s allow-discrete }
+dialog[open] { transform: none }
+dialog::backdrop { background: #000a; opacity: 0; transition: opacity .25s, display .32s allow-discrete, overlay .32s allow-discrete }
+dialog[open]::backdrop { opacity: 1 }
+@starting-style { dialog[open] { transform: translateY(100%) } dialog[open]::backdrop { opacity: 0 } }
+dialog p { margin: 0 0 14px; text-align: center; color: var(--doux) }
+dialog button { display: block; width: 100%; min-height: 52px; border-radius: 26px; background: var(--creux); font-weight: 700; margin-top: 8px }
+dialog .discret { background: none }
+
+/* Plein écran */
+#visionneuse { position: fixed; inset: 0; z-index: 10; color: #fff; overflow: hidden; user-select: none; touch-action: none }
+#visionneuse.ferme { pointer-events: none }
+.voile { position: absolute; inset: 0; background: #000; will-change: opacity }
+.piste { position: absolute; inset: 0; will-change: transform }
+.seul .vue:not(.courante), .seul .pause, .seul .charge { visibility: hidden }
+.vue { position: absolute; inset: 0; display: grid; place-items: center }
+.vue > * { grid-area: 1/1 }
+.cadre { position: absolute; inset: 0 }
+.vue img, .vue video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none }
+.vue p { position: relative; text-align: center; background: #000c; border-radius: 16px; padding: 14px 18px; margin: 24px; max-width: 34ch }
+.vue .pause { width: 76px; height: 76px; padding: 20px; border-radius: 50%; background: #0008; fill: #fff; stroke: none; position: relative; opacity: 0; transform: scale(1.35); transition: opacity .16s, transform .25s var(--doucement); pointer-events: none }
+.vue.arret .pause { opacity: 1; transform: none }
+.vue .charge { align-self: end; justify-self: start; position: relative; height: 3px; width: 100%; transform: scaleX(0); transform-origin: left; transition: transform .2s; background: var(--corail); margin-bottom: calc(84px + var(--bas)) }
+.haut, .bas { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: opacity .18s }
+.haut { top: 0; padding: calc(10px + var(--haut)) 12px 30px; background: linear-gradient(#0009, transparent) }
+.bas { bottom: 0; padding: 30px 14px calc(16px + var(--bas)); background: linear-gradient(transparent, #0009) }
+#visionneuse .rond { background: #0006 }
+#legende { text-align: center; line-height: 1.25 }
+#legende strong, #legende span { display: block }
+#legende span { font-size: 14px; opacity: .85 }
+.bas button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 25px; background: #fff3; font-weight: 700; padding: 0 12px }
+#partager { background: #fff; color: #1b161c }
+.bas button:disabled { opacity: .45; cursor: default }
+.avancee { position: absolute; left: 14px; right: 14px; top: 16px; height: 3px; border-radius: 2px; background: #fff5; overflow: hidden }
+.avancee i { display: block; height: 100%; width: 100%; background: #fff; transform: scaleX(0); transform-origin: left }
+.nu .haut, .nu .bas, .tire .haut, .tire .bas, .nu .fleche { opacity: 0; pointer-events: none }
+.fleche { position: absolute; top: calc(50% - 22px); display: none }
+#precedent { left: 14px } #suivant { right: 14px }
+@media (hover: hover) and (pointer: fine) { .fleche { display: grid } .fleche:disabled { visibility: hidden } }
+
+#annonce { position: fixed; z-index: 20; left: 50%; bottom: calc(92px + var(--bas)); transform: translate(-50%, 12px); margin: 0; padding: 12px 18px; border-radius: 22px; background: #1b161c; color: #fff; box-shadow: 0 0 0 1px #fff3; width: max-content; max-width: calc(100vw - 32px); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .3s var(--doucement) }
+#annonce.vu { opacity: 1; transform: translate(-50%, 0) }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; animation: none !important } }

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bobine</title>
+<meta name="claude:search" content="Bobine, une galerie personnelle de souvenirs photo et vidéo. On parcourt une grille de vignettes verticales sur trois colonnes, groupées par mois, puis on ouvre un souvenir en plein écran et on glisse pour naviguer. Images de démonstration dessinées, accent corail, polices rondes. Aussi appelé : galerie de souvenirs, visionneuse de stories, memories.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121013" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="accueil" hidden>
+  <div class="mur" aria-hidden="true"></div>
+  <div class="carte">
+    <img src="icones/icone.svg" alt="" width="72" height="72">
+    <h1>Bobine</h1>
+    <p>Tes souvenirs, rangés dans ton Google Drive.</p>
+    <button id="connexion" class="plein">Continuer avec Google</button>
+    <button id="essai" class="discret">Essayer avec des images de test</button>
+    <p id="accueil-message" class="message" role="alert"></p>
+  </div>
+</main>
+
+<div id="galerie" hidden>
+  <header>
+    <button id="menu-bouton" class="rond" aria-label="Menu" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <h1>Bobine</h1>
+    <span class="rond vide"></span>
+  </header>
+  <button id="reconnexion" class="bandeau" hidden>Touche ici pour te reconnecter à Google</button>
+  <p id="etat" class="etat" role="status" hidden></p>
+  <div id="grille"></div>
+</div>
+
+<dialog id="menu">
+  <p id="menu-infos"></p>
+  <button id="actualiser">Actualiser</button>
+  <button id="quitter">Se déconnecter et vider le téléphone</button>
+  <button id="fermer-menu" class="discret">Fermer</button>
+</dialog>
+
+<section id="visionneuse" role="dialog" aria-modal="true" aria-label="Souvenir en plein écran" hidden>
+  <div class="voile"></div>
+  <div class="piste"></div>
+  <div class="haut">
+    <button id="fermer" class="rond" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div id="legende" aria-live="polite"><strong></strong><span></span></div>
+    <span class="rond vide"></span>
+  </div>
+  <button id="precedent" class="rond fleche" aria-label="Souvenir plus récent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button id="suivant" class="rond fleche" aria-label="Souvenir plus ancien"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="bas">
+    <div class="avancee"><i></i></div>
+    <button id="enregistrer" disabled><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-4.500l5 5 5-5M5 20h14"/></svg>Enregistrer</button>
+    <button id="partager" disabled><svg viewBox="0 0 24 24"><path d="M12 15V4m-4.500 4L12 3.500 16.500 8M6 12v8h12v-8"/></svg>Partager</button>
+  </div>
+</section>
+
+<p id="annonce" role="status"></p>
+<script type="module" src="appli.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Bobine",
+  "short_name": "Bobine",
+  "description": "Mes souvenirs, rangés dans mon Google Drive.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ff5340",
+  "theme_color": "#ff5340",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
