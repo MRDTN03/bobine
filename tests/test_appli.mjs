@@ -94,7 +94,9 @@ const TESTS = {
     d.absent = false; await page.tap("#menu-bouton"); await page.waitForTimeout(100); await photo(page, "6-menu"); await page.tap("#actualiser"); await vignettes(page).nth(5).waitFor();
     d.coupe = true; await page.locator(".case").first().tap(); await page.locator(".vue:not([inert]) p", { hasText: "Pas de connexion internet" }).waitFor(); d.coupe = false;
     await page.touchscreen.tap(200, 200); await page.locator(".vue:not([inert]) img:not(.apercu)").waitFor(); assert.deepEqual(page.erreurs, []);
-    ({ page } = await telephone({ google: false })); await page.tap("#connexion"); await page.getByText("pas encore configurée").waitFor();
+    ({ page } = await telephone({ google: false }));
+    await page.context().route("**/config.js", r => r.fulfill({ contentType: "text/javascript", body: `export const CONFIG={clientId:"",dossier:"MesMemories",demo:false}` })); await page.reload();
+    await page.tap("#connexion"); await page.getByText("pas encore configurée").waitFor();
     await page.tap("#essai"); await vignettes(page).nth(5).waitFor(); assert.deepEqual(page.erreurs, []);
   },
   async "se déconnecter efface tout"() {
