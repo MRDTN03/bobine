@@ -1,11 +1,16 @@
 @font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: swap }
 :root {
   color-scheme: light dark;
-  --fond: light-dark(#fff, #121013);
-  --encre: light-dark(#1b161c, #f6f1f4);
-  --doux: light-dark(#6d6470, #a99fac);
-  --creux: light-dark(#f1eef1, #262128);
-  --corail: #ff5340;
+  /* Couleurs de l'icône : le jaune de la bobine, le noir chaud de sa plaque et son fin liseré doré. */
+  --jaune: #ffe600;
+  --soleil: linear-gradient(24deg, #f2c500, #ffe600 45%, #fffc3a);
+  --noir: #14130e;
+  --plaque: linear-gradient(#26241c, #0e0d0a);
+  --lisere: inset 0 0 0 1px #fff3a03d;
+  --fond: light-dark(#fff, #0e0d0a);
+  --encre: light-dark(#14130e, #f8f5e6);
+  --doux: light-dark(#67614a, #b3ac8e);
+  --creux: light-dark(#f3f0e0, #26241c);
   --ecart: 2px;
   --doucement: cubic-bezier(.22, .9, .24, 1);
   --haut: env(safe-area-inset-top, 0px);
@@ -20,13 +25,14 @@ body { margin: 0; background: var(--fond); color: var(--encre); font: 500 16px/1
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation }
 .rond, .carte button, dialog button, .bas button { transition: transform .25s var(--doucement), opacity .18s }
 .rond:active, .carte button:active, dialog button:active, .bas button:active { transform: scale(.94); transition-duration: .09s }
-button:focus-visible { outline: 3px solid var(--corail); outline-offset: 2px }
+::selection { background: var(--jaune); color: var(--noir) }
+button:focus-visible { outline: 3px solid light-dark(var(--noir), var(--jaune)); outline-offset: 2px }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.200; stroke-linecap: round; stroke-linejoin: round }
 .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--creux); flex: none; padding: 0 }
 .vide { visibility: hidden }
 
 /* Accueil */
-#accueil { position: relative; min-height: 100%; overflow: hidden; background: var(--corail); color: #fff; display: grid; align-items: end }
+#accueil { position: relative; min-height: 100%; overflow: hidden; background: var(--jaune); color: var(--noir); display: grid; align-items: end }
 .mur { position: absolute; inset: -12% -20% 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; transform: rotate(-9deg); align-content: start }
 .mur img { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 14px; display: block }
 .mur div { display: grid; gap: 10px; align-content: start }
@@ -37,12 +43,13 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .carte > :nth-child(n+2) { animation-delay: .06s }
 .carte > :nth-child(n+4) { animation-delay: .12s }
 @keyframes monter { from { opacity: 0; transform: translateY(18px) } }
-.carte { position: relative; padding: 96px 24px calc(28px + var(--bas)); display: grid; justify-items: center; text-align: center; background: linear-gradient(transparent, var(--corail) 74px) }
+.carte { position: relative; padding: 96px 24px calc(28px + var(--bas)); display: grid; justify-items: center; text-align: center; background: linear-gradient(#ffe60000, var(--jaune) 74px) }
+.carte img { filter: drop-shadow(0 6px 14px #7a520066) }
 .carte h1 { font-size: 46px; line-height: 1.050; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 6px }
 .carte p { margin: 0 0 22px; max-width: 30ch; font-size: 17px; text-wrap: balance }
 .carte button { width: 100%; max-width: 360px; min-height: 54px; border-radius: 27px; font-weight: 700 }
-.carte .plein { background: #fff; color: #1b161c }
-.carte button:focus-visible { outline-color: #1b161c }
+.carte .plein { background: var(--plaque); color: var(--jaune); box-shadow: var(--lisere) }
+.carte button:focus-visible { outline-color: var(--noir) }
 .message { min-height: 1.450em; margin: 8px 0 0 !important; font-size: 15px !important; max-width: 40ch !important }
 
 /* Galerie */
@@ -50,9 +57,10 @@ header { position: sticky; top: 0; z-index: 3; display: flex; align-items: cente
 header h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em }
 #galerie { padding-bottom: calc(104px + var(--bas)) }
 /* Le titre s'efface avant que la date du plein écran arrive : les deux ne se croisent jamais. */
+header .rond { color: light-dark(var(--noir), var(--jaune)) }
 header > * { transition: opacity .18s }
 .plein-ecran header > * { opacity: 0; transition-duration: .06s }
-.bandeau { display: block; width: 100%; min-height: 46px; background: var(--corail); color: #1b0805; font-weight: 700; padding: 10px 16px }
+.bandeau { display: block; width: 100%; min-height: 46px; background: var(--soleil); color: var(--noir); font-weight: 700; padding: 10px 16px }
 .etat { margin: 18vh auto 0; padding: 0 28px; max-width: 42ch; text-align: center; color: var(--doux) }
 .mois h2 { position: sticky; top: calc(60px + var(--haut)); z-index: 2; margin: 0; padding: 12px 14px 9px; font-size: 17px; line-height: 1.2; font-weight: 700; background: var(--fond) }
 .mois:not(:first-child) h2 { margin-top: 10px }
@@ -66,7 +74,7 @@ header > * { transition: opacity .18s }
 .case:active img { transform: scale(.95); transition-duration: .09s }
 .case.envolee > * { visibility: hidden }
 @keyframes apparaitre { from { opacity: 0 } }
-.case svg { position: absolute; right: 5px; bottom: 5px; width: 22px; height: 22px; padding: 5px; border-radius: 50%; background: #0009; fill: #fff; stroke: none }
+.case svg { position: absolute; right: 5px; bottom: 5px; width: 22px; height: 22px; padding: 5px; border-radius: 50%; background: #0e0d0acc; fill: var(--jaune); stroke: none }
 
 /* Menu */
 dialog { border: 0; padding: 20px 20px calc(16px + var(--bas)); margin: auto auto 0; width: 100%; max-width: 520px; border-radius: 24px 24px 0 0; background: var(--fond); color: var(--encre);
@@ -94,7 +102,7 @@ dialog .discret { background: none }
 .vue p { position: relative; text-align: center; background: #000c; border-radius: 16px; padding: 14px 18px; margin: 24px; max-width: 34ch }
 .vue .pause { width: 76px; height: 76px; padding: 20px; border-radius: 50%; background: #0008; fill: #fff; stroke: none; position: relative; opacity: 0; transform: scale(1.35); transition: opacity .16s, transform .25s var(--doucement); pointer-events: none }
 .vue.arret .pause { opacity: 1; transform: none }
-.vue .charge { align-self: end; justify-self: start; position: relative; height: 3px; width: 100%; transform: scaleX(0); transform-origin: left; transition: transform .2s; background: var(--corail); }
+.vue .charge { align-self: end; justify-self: start; position: relative; height: 3px; width: 100%; transform: scaleX(0); transform-origin: left; transition: transform .2s; background: var(--jaune); }
 .haut, .bas { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: opacity .16s .1s }
 .haut { top: 0; padding: calc(10px + var(--haut)) 12px 30px; background: linear-gradient(#0009, transparent) }
 .bas { bottom: 0; height: var(--pied); padding: 14px 14px calc(14px + var(--bas)) }
@@ -103,12 +111,12 @@ dialog .discret { background: none }
 #legende strong, #legende span { display: block }
 #legende span { font-size: 14px; opacity: .85 }
 .bas button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 25px; background: #fff3; font-weight: 700; padding: 0 12px }
-#partager { background: #fff; color: #1b161c }
+#partager { background: var(--soleil); color: var(--noir) }
 /* Grisés seulement si le chargement dure : sinon ils clignotent à chaque photo. */
 .bas button { transition: transform .25s var(--doucement), opacity .2s }
 .bas button:disabled { opacity: .45; cursor: default; transition: opacity .2s .6s }
 .avancee { position: absolute; left: 14px; right: 14px; top: 0; height: 3px; border-radius: 2px; background: #fff5; overflow: hidden }
-.avancee i { display: block; height: 100%; width: 100%; background: #fff; transform: scaleX(0); transform-origin: left }
+.avancee i { display: block; height: 100%; width: 100%; background: var(--jaune); transform: scaleX(0); transform-origin: left }
 .nu .haut, .nu .bas, .tire .haut, .tire .bas, .nu .fleche { opacity: 0; pointer-events: none; transition: opacity .07s }
 .fleche { position: absolute; top: calc(50% - 22px); display: none }
 #precedent { left: 14px } #suivant { right: 14px }
@@ -120,23 +128,24 @@ html { scrollbar-width: none }
 #reglette.vue-reglette, #reglette.prise, #reglette:focus-within { opacity: 1 }
 .poignee { position: absolute; right: 0; top: 0; width: 52px; height: 56px; display: grid; place-items: center end; touch-action: none; cursor: grab; will-change: transform; outline: none }
 .vue-reglette .poignee, .prise .poignee { pointer-events: auto }
-.poignee svg { width: 34px; height: 48px; padding: 10px 6px 10px 4px; background: var(--corail); color: #fff; border-radius: 24px 0 0 24px; box-shadow: 0 2px 10px #0005; transition: transform .2s var(--doucement); transform-origin: right }
+.poignee svg { width: 34px; height: 48px; padding: 10px 6px 10px 4px; background: var(--soleil); color: var(--noir); border-radius: 24px 0 0 24px; box-shadow: 0 2px 10px #0005; transition: transform .2s var(--doucement); transform-origin: right }
 .prise .poignee svg { transform: scale(1.15) }
 .poignee:focus-visible svg { outline: 3px solid var(--encre); outline-offset: 2px }
-.bulle { position: absolute; right: 44px; top: 50%; padding: 7px 14px; border-radius: 18px; background: #1b161c; color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 10px #0005; transform: translateY(-50%); transform-origin: right; transition: transform .2s var(--doucement) }
+.bulle { position: absolute; right: 44px; top: 50%; padding: 7px 14px; border-radius: 18px; background: var(--plaque); color: var(--jaune); font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: var(--lisere), 0 2px 10px #0005; transform: translateY(-50%); transform-origin: right; transition: transform .2s var(--doucement) }
 .prise .bulle { transform: translate(-22px, -50%) scale(1.3) }
 .annees { opacity: 0; transition: opacity .2s }
 .prise .annees { opacity: 1 }
-.annees span { position: absolute; right: 50px; top: 16px; padding: 2px 9px; border-radius: 12px; background: var(--fond); color: var(--encre); font-size: 13px; font-weight: 700 }
+.annees span { position: absolute; right: 50px; top: 16px; padding: 2px 9px; border-radius: 12px; background: var(--jaune); color: var(--noir); font-size: 13px; font-weight: 700 }
 
 /* Onglets */
 #onglets { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; padding: 26px 16px calc(14px + var(--bas)); display: grid; justify-items: center; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--fond) 82%, transparent) 62%) }
-#onglets > div { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 300px; padding: 5px; border-radius: 32px; background: light-dark(#fff, #2b252e); box-shadow: 0 6px 24px #0004, 0 0 0 1px light-dark(#0000000f, #ffffff14); pointer-events: auto }
-#onglets > div::before { content: ""; position: absolute; left: 5px; top: 5px; bottom: 5px; width: calc(50% - 5px); border-radius: 27px; background: var(--corail); transition: transform .34s var(--doucement) }
+#onglets > div { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 300px; padding: 5px; border-radius: 32px; background: var(--plaque); box-shadow: var(--lisere), 0 6px 24px #0005; pointer-events: auto }
+#onglets > div::before { content: ""; position: absolute; left: 5px; top: 5px; bottom: 5px; width: calc(50% - 5px); border-radius: 27px; background: var(--soleil); transition: transform .34s var(--doucement) }
 #onglets.sur-recaps > div::before { transform: translateX(100%) }
-#onglets button { position: relative; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700; border-radius: 27px; color: var(--doux); transition: color .2s, transform .25s var(--doucement) }
+#onglets button { position: relative; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700; border-radius: 27px; color: #d9d2ac; transition: color .2s, transform .25s var(--doucement) }
 #onglets button:active { transform: scale(.95) }
-#onglets [aria-current] { color: #1b0805 }
+#onglets [aria-current] { color: var(--noir) }
+#onglets button:focus-visible { outline-color: #fff; outline-offset: -4px }
 #onglets svg { width: 21px; height: 21px }
 
 /* Récaps */
@@ -155,7 +164,7 @@ html { scrollbar-width: none }
 .une img { object-position: 50% 40% }
 .une strong { font-size: 46px; line-height: 1; letter-spacing: -.03em; word-spacing: .08em }
 .une span { font-size: 16px; margin-top: 10px }
-.une .regarder { width: 100%; max-width: 380px; min-height: 52px; margin-top: 20px; border-radius: 26px; background: #fff; color: #1b161c; opacity: 1; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px }
+.une .regarder { width: 100%; max-width: 380px; min-height: 52px; margin-top: 20px; border-radius: 26px; background: var(--soleil); color: var(--noir); opacity: 1; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px }
 .regarder svg { width: 18px; height: 18px; fill: currentColor; stroke: none }
 .rangee { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 0 16px; scroll-padding-left: 16px }
 #recaps-contenu > section { max-width: 1100px; margin-inline: auto }
@@ -174,7 +183,7 @@ html { scrollbar-width: none }
 #recit .dessus { position: absolute; left: 0; right: 0; top: 0; padding: calc(10px + var(--haut)) 12px 0 }
 #recit .barres { display: flex; gap: 4px }
 #recit .barres i { flex: 1; height: 3px; border-radius: 2px; background: #fff6; overflow: hidden }
-#recit .barres i::after { content: ""; display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left }
+#recit .barres i::after { content: ""; display: block; height: 100%; background: var(--jaune); transform: scaleX(0); transform-origin: left }
 #recit .barres .faite::after { transform: none }
 #recit .ligne { display: flex; justify-content: space-between; padding-top: 10px }
 #recit .rond { background: #0006 }
@@ -192,6 +201,6 @@ html { scrollbar-width: none }
   #recit .boite { border-radius: 0 }
 }
 
-#annonce { position: fixed; z-index: 20; left: 50%; bottom: calc(92px + var(--bas)); transform: translate(-50%, 12px); margin: 0; padding: 12px 18px; border-radius: 22px; background: #1b161c; color: #fff; box-shadow: 0 0 0 1px #fff3; width: max-content; max-width: calc(100vw - 32px); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .3s var(--doucement) }
+#annonce { position: fixed; z-index: 20; left: 50%; bottom: calc(92px + var(--bas)); transform: translate(-50%, 12px); margin: 0; padding: 12px 18px; border-radius: 22px; background: var(--plaque); color: #fff; box-shadow: var(--lisere), 0 4px 18px #0006; width: max-content; max-width: calc(100vw - 32px); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .3s var(--doucement) }
 #annonce.vu { opacity: 1; transform: translate(-50%, 0) }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; animation: none !important } }

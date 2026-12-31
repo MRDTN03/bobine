@@ -1,6 +1,6 @@
 // Permet d'ouvrir l'appli sans réseau. Les souvenirs eux-mêmes sont gardés par drive.js.
 const CACHE = "bobine-appli";
-const FICHIERS = ["./", "style.css", "manifest.webmanifest", "fonts/figtree.woff2", "icones/logo.svg", "icones/icone.svg", "icones/icone-192.png", "appli.js", "config.js"];
+const FICHIERS = ["./", "style.css", "manifest.webmanifest", "fonts/figtree.woff2", "icones/icone.svg", "icones/icone-192.png", "appli.js", "config.js"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(clients.claim()));
