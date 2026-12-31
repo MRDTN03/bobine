@@ -14,4 +14,10 @@ await mesurer("ouvrir", async () => { await page.evaluate(() => document.querySe
 await mesurer("glisser 5 fois", async () => { for (let k = 0; k < 5; k++) await geste(-180, 0); });
 await mesurer("fermer vers le bas", () => geste(10, 260));
 await mesurer("défiler la grille", async () => { for (let k = 0; k < 40; k++) { await page.evaluate(() => scrollBy(0, 60)); await page.waitForTimeout(16); } });
+if (await page.locator("#onglets").count()) {
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500); await page.evaluate(() => scrollBy(0, 3)); await page.waitForTimeout(100); const b = await page.locator(".poignee").boundingBox();
+  await mesurer("barre de dates", async () => { await t("touchStart", b.x + 40, b.y + 28); for (let k = 1; k <= 40; k++) { await t("touchMove", b.x + 40, b.y + 28 + k * 12); await page.waitForTimeout(16); } await t("touchEnd"); });
+  await mesurer("ouvrir les récaps", async () => { await page.evaluate(() => document.querySelector("#onglet-recaps").click()); await page.waitForTimeout(900); });
+  await mesurer("regarder un récap", async () => { await page.evaluate(() => document.querySelector(".une").click()); await page.waitForTimeout(8000); });
+}
 await nav.close(); s.kill();

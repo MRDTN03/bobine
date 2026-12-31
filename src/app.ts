@@ -3,6 +3,9 @@ import { Connexion } from "./connexion";
 import { Demo } from "./demo";
 import { Drive } from "./drive";
 import { Grille } from "./grille";
+import { PageRecaps } from "./pagerecaps";
+import { Recit } from "./recit";
+import { Reglette } from "./reglette";
 import { $, type LigneIndex, type Source, type Souvenir } from "./types";
 import { Visionneuse } from "./visionneuse";
 
@@ -29,6 +32,33 @@ const grille = new Grille($("#grille"), (i, vignette) => {
   if (source === drive && !connexion.valide) void connexion.ouvrir();
   void visionneuse.ouvrir(i, souvenirs, source, vignette);
 });
+const reglette = new Reglette(() => grille.reperes());
+const recit = new Recit(ouvert => { for (const e of ["#galerie", "#onglets"]) $(e).inert = ouvert; $("#recaps").inert = ouvert || !recaps.ouverte; });
+const recaps = new PageRecaps((r, carte) => {
+  if (source === drive && !connexion.valide) void connexion.ouvrir();
+  recit.ouvrir(r, source, carte);
+});
+
+// ---------- Onglets ----------
+
+function onglet(versRecaps: boolean): void {
+  recaps.montrer(versRecaps);
+  $("#galerie").inert = versRecaps;
+  $("#onglets").classList.toggle("sur-recaps", versRecaps);
+  $("#onglet-souvenirs").ariaCurrent = versRecaps ? null : "page";
+  $("#onglet-recaps").ariaCurrent = versRecaps ? "page" : null;
+}
+$("#onglet-recaps").onclick = () => {
+  if (recaps.ouverte) return $("#recaps").scrollTo({ top: 0, behavior: "smooth" });
+  if (!CONFIG.demo) history.pushState({ bobine: "recaps" }, "");
+  onglet(true);
+};
+$("#onglet-souvenirs").onclick = () => {
+  if (!recaps.ouverte) return scrollTo({ top: 0, behavior: "smooth" });
+  if (CONFIG.demo) onglet(false); else history.back();
+};
+// Le bouton retour d'Android ramène des récaps aux souvenirs.
+addEventListener("popstate", e => onglet((e.state as { bobine?: string } | null)?.bobine === "recaps"));
 
 function etat(texte = ""): void {
   $("#etat").hidden = !texte;
@@ -44,12 +74,14 @@ function afficher(index: LigneIndex[]): void {
   const y = scrollY;
   grille.afficher(souvenirs, source);
   scrollTo(0, y);
+  reglette.mesurer();
+  recaps.donner(souvenirs, source);
   etat(souvenirs.length ? "" : "Aucun souvenir dans index.json.");
 }
 
 function ouvrirGalerie(s: Source): void {
   source = s;
-  const changer = () => { $("#accueil").hidden = true; $("#galerie").hidden = false; };
+  const changer = () => { $("#accueil").hidden = true; $("#galerie").hidden = $("#onglets").hidden = false; };
   // Fondu entre l'accueil et la galerie, là où le navigateur sait le faire.
   if (document.startViewTransition && !$("#accueil").hidden) document.startViewTransition(changer).finished.catch(() => {});
   else changer();
@@ -142,6 +174,9 @@ function murDAccueil(): void {
     }));
   }).catch(() => {});
 }
+
+// L'appli gère elle-même le défilement : sinon Chrome le remet en arrière pendant qu'une photo se referme.
+if (!CONFIG.demo) { history.scrollRestoration = "manual"; history.replaceState(null, ""); }
 
 if (CONFIG.demo) ouvrirDemo();
 else {

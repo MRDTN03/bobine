@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Bobine</title>
-<meta name="claude:search" content="Bobine, une galerie personnelle de souvenirs photo et vidéo. On parcourt une grille de vignettes verticales sur trois colonnes, groupées par mois, puis on ouvre un souvenir en plein écran et on glisse pour naviguer. Images de démonstration dessinées, accent corail, polices rondes. Aussi appelé : galerie de souvenirs, visionneuse de stories, memories.">
+<meta name="claude:search" content="Bobine, une galerie personnelle de souvenirs photo et vidéo. On parcourt une grille de vignettes verticales sur quatre colonnes, groupées par mois, avec une barre de dates à droite. Un onglet Récaps rassemble les moments forts, les saisons et les années, à regarder comme des stories. Images de démonstration dessinées, accent corail, polices rondes. Aussi appelé : galerie de souvenirs, visionneuse de stories, memories.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121013" media="(prefers-color-scheme: dark)">
@@ -39,7 +39,25 @@
   <button id="reconnexion" class="bandeau" hidden>Touche ici pour te reconnecter à Google</button>
   <p id="etat" class="etat" role="status" hidden></p>
   <div id="grille"></div>
+  <div id="reglette" hidden>
+    <div class="annees" aria-hidden="true"></div>
+    <div class="poignee" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Aller à un mois" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="bulle"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg>
+    </div>
+  </div>
 </div>
+
+<main id="recaps" inert aria-label="Récaps">
+  <h1>Récaps</h1>
+  <div id="recaps-contenu"></div>
+</main>
+
+<nav id="onglets" aria-label="Pages" hidden>
+  <div>
+    <button id="onglet-souvenirs" aria-current="page"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"/></svg>Souvenirs</button>
+    <button id="onglet-recaps"><svg viewBox="0 0 24 24"><rect x="7.500" y="3.500" width="9" height="17" rx="2.500"/><path d="M3.500 7v10M20.500 7v10"/></svg>Récaps</button>
+  </div>
+</nav>
 
 <dialog id="menu">
   <p id="menu-infos"></p>
@@ -62,6 +80,22 @@
     <div class="avancee"><i></i></div>
     <button id="enregistrer" disabled><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-4.500l5 5 5-5M5 20h14"/></svg>Enregistrer</button>
     <button id="partager" disabled><svg viewBox="0 0 24 24"><path d="M12 15V4m-4.500 4L12 3.500 16.500 8M6 12v8h12v-8"/></svg>Partager</button>
+  </div>
+</section>
+
+<section id="recit" role="dialog" aria-modal="true" aria-labelledby="recit-titre" hidden>
+  <div class="boite">
+    <div class="scene"></div>
+    <div class="ombre"></div>
+    <div class="dessus">
+      <div class="barres" aria-hidden="true"></div>
+      <div class="ligne">
+        <button id="recit-pause" class="rond" aria-label="Pause"><svg viewBox="0 0 24 24"><path class="p" d="M9 6v12M15 6v12"/><path class="l" d="M8 5.500v13l11-6.500z"/></svg></button>
+        <button id="recit-fermer" class="rond" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+    <div class="texte"><h2 id="recit-titre"></h2><p id="recit-detail"></p></div>
+    <p id="recit-date"></p>
   </div>
 </section>
 

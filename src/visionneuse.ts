@@ -62,6 +62,7 @@ export class Visionneuse {
   #fermeture: object | null = null;
   #cible: Vignette | null = null;
   #historique = false;
+  #hauteur = innerHeight; // de la zone photo, au-dessus des boutons
   #suivi?: AbortController;
 
   constructor(private readonly reglages: Reglages) {
@@ -87,6 +88,7 @@ export class Visionneuse {
       if (document.hidden) v.video.pause();
       else if (!v.el.classList.contains("arret")) v.video.play().catch(() => {});
     });
+    addEventListener("resize", () => { if (this.ouverte) this.#hauteur = this.#piste.clientHeight; });
     this.#gestes();
   }
 
@@ -106,6 +108,8 @@ export class Visionneuse {
     this.#voile.style.opacity = this.#piste.style.opacity = "0";
     this.#el.classList.add("nu", "seul");
     this.#el.hidden = false;
+    this.#hauteur = this.#piste.clientHeight;
+    document.body.classList.add("plein-ecran");
     const { promise, resolve } = Promise.withResolvers<void>();
     this.#vol = promise;
     const pret = this.#placer(i, vignette.apercu);
@@ -148,6 +152,7 @@ export class Visionneuse {
   #ranger(): void {
     this.#fermeture = null;
     this.#el.hidden = true;
+    document.body.classList.remove("plein-ecran");
     this.#el.classList.remove("ferme", "seul", "nu");
     this.#vues.forEach(v => this.#retirer(v));
     this.#vues.clear();
@@ -184,21 +189,21 @@ export class Visionneuse {
     const r = vignette.getBoundingClientRect(), [w, h] = this.#taille();
     const s = Math.max(r.width / w, r.height / h);
     return {
-      transform: `translate3d(${r.left + r.width / 2 - innerWidth / 2}px, ${r.top + r.height / 2 - innerHeight / 2}px, 0) scale(${s})`,
+      transform: `translate3d(${r.left + r.width / 2 - innerWidth / 2}px, ${r.top + r.height / 2 - this.#hauteur / 2}px, 0) scale(${s})`,
       coupe: this.#coupe(r.width / s / w, r.height / s / h),
     };
   }
 
   /** Taille à l'écran du souvenir courant. */
   #taille(): [number, number] {
-    const [l, h] = this.#courante?.taille ?? [9, 16], s = Math.min(innerWidth / l, innerHeight / h);
+    const [l, h] = this.#courante?.taille ?? [9, 16], s = Math.min(innerWidth / l, this.#hauteur / h);
     return [l * s, h * s];
   }
 
   /** Découpe centrée, en part de la photo affichée. */
   #coupe(pl: number, ph: number, rayon = 0): string {
     const [w, h] = this.#taille();
-    return `inset(${((innerHeight - h * ph) / 2).toFixed(1)}px ${((innerWidth - w * pl) / 2).toFixed(1)}px round ${rayon}px)`;
+    return `inset(${((this.#hauteur - h * ph) / 2).toFixed(1)}px ${((innerWidth - w * pl) / 2).toFixed(1)}px round ${rayon}px)`;
   }
 
   /** Prépare la vignette d'arrivée derrière le voile noir, et la masque le temps du vol. */

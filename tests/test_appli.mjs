@@ -59,9 +59,9 @@ const TESTS = {
     await page.tap("#connexion"); await vignettes(page).nth(5).waitFor(); await page.waitForTimeout(400); await photo(page, "2-grille");
     assert.equal(await page.locator(".mois h2").first().innerText(), "Décembre 2026");
     assert.ok(d.appels.some(a => a.includes("pageToken")), "pagination utilisée");
-    assert.ok(!d.appels.some(a => a.includes("alt=media") && a.includes(Buffer.from("miniatures/2024").toString("base64url"))), "les mois lointains ne sont pas chargés");
+    assert.equal(await page.locator(".cases").last().locator(".case").count(), 0, "les mois lointains ne sont pas chargés");
     // L'heure est celle de Paris : 31 juillet 22:59 UTC devient le 1er août.
-    assert.equal(await page.locator(".mois", { hasText: "Août 2026" }).locator(".cases").evaluate(c => c.bloc.nombre), 5);
+    assert.equal(await page.locator(".mois", { hasText: "Août 2026" }).locator(".cases").evaluate(c => c.bloc.nombre), index.filter(l => new Date(l.date) >= new Date("2026-07-31T22:00Z") && l.date < "2026-08-31T22").length);
     await page.locator(".case").first().tap(); await page.locator(".vue:not([inert]) img:not(.apercu)").waitFor();
     assert.equal(await titre(page), "jeudi 24 décembre 2026"); assert.equal(await page.locator("#legende span").innerText(), "19:42"); await page.waitForTimeout(300); await photo(page, "3-photo");
     await glisser(page, -200, 5); assert.equal(await titre(page), "lundi 21 décembre 2026");
@@ -116,7 +116,7 @@ const TESTS = {
     const h = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight / 2)); await page.waitForTimeout(700);
     const [cases, h2, vues] = await page.evaluate(() => [document.querySelectorAll(".case").length, document.documentElement.scrollHeight, [...document.querySelectorAll(".case img.pret")].filter(i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).length]);
-    assert.ok(cases < 700, `seulement ${cases} cases dans la page`); assert.equal(h2, h, "la hauteur ne bouge pas"); assert.ok(vues >= 9); assert.deepEqual(page.erreurs, []);
+    assert.ok(cases < 700, `seulement ${cases} cases dans la page`); assert.equal(h2, h, "la hauteur ne bouge pas"); assert.ok(vues >= 12); assert.deepEqual(page.erreurs, []);
   },
   async "gestes rapides : rattraper, enchaîner, refermer aussitôt"() {
     const { page } = await telephone({ google: false }); await page.tap("#essai"); await vignettes(page).nth(5).waitFor();
@@ -142,6 +142,49 @@ const TESTS = {
     const ecart = await page.evaluate(async () => { const c = document.querySelectorAll(".case")[1], r = c.getBoundingClientRect(); c.click(); const p = document.querySelector(".piste");
       while (!p.getAnimations().length) await new Promise(requestAnimationFrame); const a = p.getAnimations()[0]; a.pause(); a.currentTime = 0; const i = p.querySelector(".courante img").getBoundingClientRect(); a.play(); return [i.left - r.left, i.width - r.width, i.top + i.height / 2 - r.top - r.height / 2].map(Math.abs); });
     assert.ok(Math.max(...ecart) < 1, "écart en px : " + ecart); await page.waitForTimeout(120); await photo(page, "9-envol"); assert.deepEqual(page.erreurs, []);
+  },
+  async "la photo se referme exactement sur sa vignette, même à moitié cachée"() {
+    for (const retour of ["bouton", "geste"]) for (const decalage of [0, 250, 640]) {
+      const { page, ctx } = await telephone(); await page.tap("#connexion"); await vignettes(page).nth(5).waitFor(); await page.evaluate(y => scrollTo(0, y), decalage); await page.waitForTimeout(400);
+      // La dernière vignette dont on voit au moins un bout, en bas de l'écran.
+      const i = await page.evaluate(() => { const c = [...document.querySelectorAll(".case")].filter(c => { const r = c.getBoundingClientRect(); return r.top < innerHeight - 20 && r.bottom > 120; }).at(-1); c.click(); return +c.dataset.i; });
+      await page.locator(".vue.courante img:not(.apercu), .vue.courante video").waitFor(); await page.waitForTimeout(500);
+      await page.evaluate(i => { window.trace = []; const p = document.querySelector(".piste"), v = document.querySelector("#visionneuse"); (function voir() { if (v.hidden) return; const m = p.querySelector(".courante .cadre > *"), c = document.querySelector(`.case[data-i="${i}"]`);
+        if (m && c) { const a = m.getBoundingClientRect(), b = c.getBoundingClientRect(); trace.push([a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2, scrollY]); } requestAnimationFrame(voir); })(); }, i);
+      if (retour === "bouton") await page.tap("#fermer"); else await glisser(page, 20, 260);
+      await page.locator("#visionneuse").waitFor({ state: "hidden" }); await page.waitForTimeout(150);
+      const { dernier, y, visible } = await page.evaluate(i => { const r = document.querySelector(`.case[data-i="${i}"]`).getBoundingClientRect(); return { dernier: trace.at(-1), y: scrollY, visible: r.top > 60 && r.bottom < innerHeight }; }, i);
+      assert.ok(Math.hypot(dernier[0], dernier[1]) < 6, `${retour}, ${decalage} : la photo s'arrête à ${dernier} de sa vignette`); assert.equal(dernier[2], y, "la grille ne bouge plus après"); assert.ok(visible, "la vignette est entière"); assert.deepEqual(page.erreurs, []); await ctx.close();
+    }
+  },
+  async "les deux titres ne se superposent jamais, les boutons ne touchent pas la photo"() {
+    const { page } = await telephone({ google: false, options: { viewport: { width: 393, height: 830 } } }); await page.tap("#essai"); await vignettes(page).nth(5).waitFor(); await page.waitForTimeout(400);
+    await page.evaluate(() => { window.pire = 0; const o = s => +getComputedStyle(document.querySelector(s)).opacity; (function voir() { if (!document.querySelector("#visionneuse").hidden) pire = Math.max(pire, Math.min(o("header h1"), o(".haut"))); requestAnimationFrame(voir); })(); });
+    await page.locator(".case").first().tap(); await page.locator(".vue.courante img:not(.apercu)").waitFor(); await page.waitForTimeout(400);
+    const [bas, haut] = await page.evaluate(() => [document.querySelector(".piste").getBoundingClientRect().bottom, document.querySelector("#partager").getBoundingClientRect().top]); assert.ok(haut >= bas, "boutons sous la photo");
+    await page.tap("#fermer"); await page.locator("#visionneuse").waitFor({ state: "hidden" }); assert.ok(await page.evaluate(() => pire) < .15, "superposition : " + await page.evaluate(() => pire));
+  },
+  async "quatre par ligne et barre de dates"() {
+    const { page } = await telephone({ google: false }); await page.tap("#essai"); await vignettes(page).nth(5).waitFor(); await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => { const h = document.querySelector(".case").getBoundingClientRect().top, c = document.querySelector(".cases"); return [...c.children].filter(e => e.getBoundingClientRect().top === h).length; }), 4);
+    // À chaque endroit, la bulle annonce un mois visible à l'écran.
+    for (const part of [0, .1, .25, .5, .8, 1]) { await page.evaluate(p => scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)), part); await page.waitForTimeout(120);
+      const [bulle, vus] = await page.evaluate(() => [document.querySelector(".bulle").textContent, [...document.querySelectorAll(".mois")].filter(m => { const r = m.getBoundingClientRect(); return r.bottom > 60 && r.top < innerHeight; }).map(m => m.firstElementChild.textContent)]); assert.ok(vus.includes(bulle), `${part} : ${bulle} pas dans ${vus}`); }
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100); const b = await page.locator(".poignee").boundingBox(), c = await page.context().newCDPSession(page), t = (type, y) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: b.x + 40, y }] });
+    await t("touchStart", b.y + 28); for (let k = 1; k <= 20; k++) { await t("touchMove", b.y + 28 + k * 45); await page.waitForTimeout(12); } assert.equal(await page.locator(".bulle").innerText(), "Février 2024"); assert.ok(await page.evaluate(() => scrollY + innerHeight > document.documentElement.scrollHeight - 3)); await t("touchEnd");
+    await page.locator(".poignee").focus(); await page.keyboard.press("Home"); await page.waitForTimeout(100); await page.keyboard.press("ArrowDown"); await page.waitForTimeout(100); assert.equal(await page.locator(".bulle").innerText(), "Novembre 2026"); assert.deepEqual(page.erreurs, []);
+  },
+  async "récaps : onglet, lecture, pause, retour Android"() {
+    const { page } = await telephone(); await page.tap("#connexion"); await vignettes(page).nth(5).waitFor(); await page.evaluate(() => scrollTo(0, 500)); await page.waitForTimeout(200);
+    await page.locator("#onglet-recaps").click(); await page.locator(".une img").first().waitFor(); assert.deepEqual(await page.locator("#recaps h2").allInnerTexts(), ["Moments forts", "Saisons", "Années"]);
+    const debut = await page.evaluate(() => scrollY); await page.locator(".moments .recap", { hasText: "14 juillet" }).click(); await page.locator(".barres i").first().waitFor(); const n = await page.locator(".barres i").count(); assert.ok(n >= 4);
+    const faites = () => page.locator(".barres .faite").count(); assert.equal(await page.locator("#recit-titre").innerText(), "Soirée du 14 juillet");
+    await page.waitForFunction(() => document.querySelectorAll(".barres .faite").length === 1); await page.locator("#recit-pause").click(); const la = await faites(); await page.waitForTimeout(4200); assert.equal(await faites(), la, "la pause tient");
+    await page.touchscreen.tap(330, 400); await page.waitForTimeout(150); assert.equal(await faites(), la + 1, "toucher à droite avance"); await page.touchscreen.tap(40, 400); await page.waitForTimeout(150); assert.equal(await faites(), la, "à gauche recule");
+    await page.goBack(); await page.locator("#recit").waitFor({ state: "hidden" }); assert.ok(await page.locator("#recaps.ouverte").count(), "on revient aux récaps"); await page.locator(".une").click(); await page.waitForTimeout(500); await glisser(page, 5, 280); await page.locator("#recit").waitFor({ state: "hidden" });
+    // Jusqu'au bout : le récap se referme tout seul.
+    await page.locator(".une").click(); await page.waitForTimeout(400); for (let k = await page.locator(".barres i").count(); k > 0; k--) { await page.touchscreen.tap(330, 400); await page.waitForTimeout(60); } await page.locator("#recit").waitFor({ state: "hidden" }); assert.equal(await page.locator(".plan").count(), 0);
+    await page.goBack(); await page.waitForTimeout(400); assert.equal(await page.locator("#recaps.ouverte").count(), 0); assert.equal(await page.evaluate(() => scrollY), debut, "la grille n'a pas bougé"); assert.equal(page.url(), URL_); await page.locator(".case").nth(4).click(); await page.locator("#visionneuse").waitFor(); assert.deepEqual(page.erreurs, []);
   },
   async "grand écran, clavier et mode sombre"() {
     const { page } = await telephone({ google: false, options: { ...devices["Desktop Chrome"], viewport: { width: 1000, height: 760 }, colorScheme: "dark" } });

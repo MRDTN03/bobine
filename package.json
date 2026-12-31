@@ -5,7 +5,7 @@
   "scripts": {
     "verifier": "tsc --noEmit",
     "construire": "tsc --noEmit && esbuild src/app.ts --bundle --minify --format=esm --target=es2022 --external:./config.js --outfile=docs/appli.js",
-    "tester": "node tests/test_appli.mjs && python3 tests/test_preparer.py"
+    "tester": "node tests/test_recaps.mjs && node tests/test_appli.mjs && python3 tests/test_preparer.py"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
