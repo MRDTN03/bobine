@@ -20,7 +20,13 @@ jobs:
           Copy-Item outils/Preparer-mes-souvenirs.bat $d
           & "$d\Preparer-mes-souvenirs.bat"; if ($LASTEXITCODE -ne 1) { throw "devait signaler l'absence de ZIP" }
           $env:CIBLE = $d
+          # ffmpeg ne sert qu'à fabriquer le faux export : l'outil, lui, doit trouver le sien.
+          $f = Join-Path $env:RUNNER_TEMP "ffmpeg"; New-Item -ItemType Directory $f | Out-Null
+          Copy-Item (python -c "import imageio_ffmpeg as i; print(i.get_ffmpeg_exe())") "$f\ffmpeg.exe"
+          $avant = $env:PATH; $env:PATH = "$f;$avant"
           python -c "import sys,os,pathlib; sys.path.insert(0,'tests'); import faux_export; faux_export.fabriquer(pathlib.Path(os.environ['CIBLE']), decalage_heures=2)"
+          if ($LASTEXITCODE) { throw "faux export impossible" }
+          $env:PATH = $avant
           & "$d\Preparer-mes-souvenirs.bat"; if ($LASTEXITCODE) { throw "échec" }
           & "$d\Preparer-mes-souvenirs.bat"; if ($LASTEXITCODE) { throw "échec à la relance" }
           Get-Content "$d\rapport.txt" -Encoding utf8
@@ -28,4 +34,7 @@ jobs:
       - name: Tests du script
         if: always()
         env: { PYTHONUTF8: "1" }
-        run: python tests/test_preparer.py
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:RUNNER_TEMP\ffmpeg;$env:PATH"
+          python tests/test_preparer.py
