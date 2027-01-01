@@ -55,9 +55,16 @@ class Souvenir:
 
 # ---------- Lecture de l'export ----------
 
+def historique_html(page: str):
+    """Secours quand l'export ne contient pas le JSON : les mêmes lignes sont dans la page HTML."""
+    lignes = re.findall(r"<td[^>]*>\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC)\s*</td>\s*<td[^>]*>\s*(\w+)\s*</td>"
+                        r"(?:\s*<td[^>]*>([^<]*)</td>)?", page)
+    return {"Saved Media": [{"Date": d, "Media Type": g, "Location": l} for d, g, l in lignes]} if lignes else None
+
+
 def lister_entrees(source: Path):
-    """Renvoie (fichiers de memories/, contenu de memories_history.json ou None, ZIP illisibles)."""
-    fichiers, historique, illisibles = [], None, []
+    """Renvoie (fichiers de memories/, contenu de memories_history ou None, ZIP illisibles)."""
+    fichiers, historique, page, illisibles = [], None, None, []
     for chemin in sorted(source.glob("*.zip")):
         try:
             archive = zipfile.ZipFile(chemin)
@@ -68,6 +75,8 @@ def lister_entrees(source: Path):
             parties = info.filename.split("/")
             if parties[-1] == "memories_history.json":
                 historique = json.loads(archive.read(info).decode("utf-8-sig"))
+            elif parties[-1] == "memories_history.html":
+                page = archive.read(info).decode("utf-8-sig", "replace")
             elif not info.is_dir() and "memories" in parties[:-1]:
                 fichiers.append(Entree(parties[-1], datetime(*info.date_time), info.file_size,
                                        lambda a=archive, i=info: a.read(i)))
@@ -80,6 +89,8 @@ def lister_entrees(source: Path):
     if historique is None:
         for chemin in list(source.glob("*/json/memories_history.json")) + list(source.glob("json/memories_history.json")):
             historique = json.loads(chemin.read_text("utf-8-sig"))
+    if historique is None and page:
+        historique = historique_html(page)
     return fichiers, historique, illisibles
 
 
@@ -291,7 +302,17 @@ def traiter(s, dossier: Path, outil):
 
 # ---------- Programme ----------
 
+def rester_eveille():
+    """Sur Windows, empêche la mise en veille tant que le programme tourne."""
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+
+
 def preparer(source: Path, dossier: Path, dire=print):
+    if en_cours := [f.name for m in ("*.crdownload", "*.part") for f in source.glob(m)]:
+        raise SystemExit("Un téléchargement n'est pas terminé. Attends la fin, puis relance :\n  " + "\n  ".join(en_cours))
+    dire(f"Fichiers ZIP trouvés : {len(list(source.glob('*.zip')))}")
     fichiers, historique, illisibles = lister_entrees(source)
     if illisibles:
         raise SystemExit("Ces ZIP sont abîmés ou incomplets, il faut les retélécharger :\n  " + "\n  ".join(illisibles))
@@ -317,7 +338,7 @@ def preparer(source: Path, dossier: Path, dire=print):
         raise SystemExit(f"Pas assez de place : il faut environ {besoin / 1e9:.1f} Go, il reste {libre / 1e9:.1f} Go.")
 
     if not lignes:
-        dire("ATTENTION : memories_history.json est absent (« Export JSON Files » non coché ?). Dates approximatives.")
+        dire("ATTENTION : la liste des dates est absente de l'export. Le jour sera bon, l'heure approximative.")
     approximatifs = dater(souvenirs, lignes)
 
     index, remarques = [], []
@@ -353,4 +374,5 @@ if __name__ == "__main__":
     p.add_argument("--source", type=Path, default=ici, help="dossier qui contient les ZIP (par défaut : celui du script)")
     p.add_argument("--sortie", type=Path, help="dossier à créer (par défaut : MesMemories, à côté des ZIP)")
     a = p.parse_args()
+    rester_eveille()
     preparer(a.source, a.sortie or a.source / "MesMemories")

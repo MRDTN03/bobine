@@ -62,6 +62,15 @@ class Accidents(unittest.TestCase):
     def test_messages_clairs(self):
         with self.assertRaisesRegex(SystemExit, "Aucun export"): self.essai(lambda t: None)
         with self.assertRaisesRegex(SystemExit, "retélécharger"): self.essai(lambda t: (t / "mydata~1.zip").write_bytes(b"PK"))
+    def test_telechargement_en_cours(self):
+        with self.assertRaisesRegex(SystemExit, "pas terminé"): self.essai(lambda t: (t / "a.zip.crdownload").write_bytes(b""))
+    def test_dates_depuis_la_page_html(self):
+        def ecrire(t):
+            with zipfile.ZipFile(t / "mydata~1.zip", "w") as z:
+                z.writestr(zipfile.ZipInfo("memories/2024-03-01_AAA-main.jpg", (2024, 3, 1, 8, 0, 2)), faux_export.octets(Image.new("RGB", (54, 96)), "JPEG"))
+                z.writestr("html/memories_history.html", "<table><tr><th>Date</th></tr><tr><td>2024-03-01 08:00:03 UTC</td><td>Image</td><td>Latitude, Longitude: 48.1, -1.6</td><td><a>x</a></td></tr></table>")
+        index, rapport, _ = self.essai(ecrire)
+        self.assertEqual((index[0]["date"], index[0]["position"]), ("2024-03-01T08:00:03Z", [48.1, -1.6])); self.assertIn("approximative : 0", rapport)
     def test_dossier_deja_decompresse(self):
         def ecrire(t):
             d = t / "mydata~1" / "memories"; d.mkdir(parents=True); Image.new("RGB", (54, 96)).save(d / "2024-03-01_AAA-main.jpg")
