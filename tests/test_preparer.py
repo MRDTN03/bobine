@@ -20,7 +20,8 @@ class Preparation(unittest.TestCase):
         attendu = sorted((d.replace(" ", "T") + "Z" for d, *_ in faux_export.SOUVENIRS), reverse=True)
         self.assertEqual([l["date"] for l in self.index], attendu)
         self.assertIn("Heure approximative : 0", self.rapport)
-        self.assertIn("sans fichier : 1", self.rapport)
+        self.assertIn("sans fichier : 1\n  ", self.rapport)
+        self.assertRegex(self.rapport, r"sans fichier : 1\n  \d\d/\d\d/\d{4} à \d\dh\d\d \((photo|vidéo)\)\nPériode")
     def test_index_et_fichiers(self):
         self.assertEqual(json.loads((self.sortie / "index.json").read_text("utf-8")), self.index)
         self.assertEqual(len({l["fichier"] for l in self.index}), len(faux_export.SOUVENIRS))

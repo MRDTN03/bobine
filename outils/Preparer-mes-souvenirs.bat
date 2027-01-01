@@ -193,7 +193,8 @@ def dater(souvenirs, lignes):
 
     L'export ne contient aucun identifiant commun : le seul lien est l'heure inscrite dans le ZIP,
     parfois décalée d'un nombre entier d'heures. On cherche le décalage qui fait correspondre le
-    plus de fichiers. Renvoie le nombre de souvenirs sans correspondance (heure approximative).
+    plus de fichiers. Renvoie le nombre de souvenirs sans correspondance (heure approximative)
+    et les lignes de la liste Snapchat qui n'ont trouvé aucun fichier.
     """
     par_type = defaultdict(lambda: defaultdict(list))
     for date, genre, position in lignes:
@@ -221,7 +222,8 @@ def dater(souvenirs, lignes):
         jour = datetime.strptime(s.jour, "%Y-%m-%d")
         heure = s.principal.heure + (ordre[0] if ordre else timedelta())
         s.date = heure if heure.date() == jour.date() else jour + timedelta(hours=12)
-    return approximatifs
+    restes = sorted((date, genre) for genre, dates in par_type.items() for date, l in dates.items() for _ in l)
+    return approximatifs, restes
 
 
 # ---------- Images et vidéos ----------
@@ -358,6 +360,11 @@ def rester_eveille():
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
 
 
+def en_clair(date, genre):
+    """Date à l'heure de l'ordinateur, pour retrouver le souvenir dans Snapchat."""
+    return f"{date.replace(tzinfo=timezone.utc).astimezone():%d/%m/%Y à %Hh%M} ({'vidéo' if genre == 'video' else 'photo'})"
+
+
 def preparer(source: Path, dossier: Path, dire=print):
     if en_cours := [f.name for m in ("*.crdownload", "*.part") for f in source.glob(m)]:
         raise SystemExit("Un téléchargement n'est pas terminé. Attends la fin, puis relance :\n  " + "\n  ".join(en_cours))
@@ -388,7 +395,7 @@ def preparer(source: Path, dossier: Path, dire=print):
 
     if not lignes:
         dire("ATTENTION : la liste des dates est absente de l'export. Le jour sera bon, l'heure approximative.")
-    approximatifs = dater(souvenirs, lignes)
+    approximatifs, restes = dater(souvenirs, lignes)
 
     index, remarques = [], []
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as equipe:
@@ -407,6 +414,8 @@ def preparer(source: Path, dossier: Path, dire=print):
     manquants = max(0, len(lignes) - len(souvenirs))
     rapport = [f"Souvenirs préparés : {len(index)} ({genres['photo']} photos, {genres['video']} vidéos)",
                f"Souvenirs listés par Snapchat mais sans fichier : {manquants}",
+               *("  " + en_clair(d, g) for d, g in restes if not approximatifs),
+               f"Période : du {index[-1]['date'][:10]} au {index[0]['date'][:10]}",
                f"Heure approximative : {approximatifs}",
                f"Remarques : {len(remarques)}", *("  " + r for r in sorted(remarques)),
                f"Fichiers ignorés : {len(ignores)}", *("  " + r for r in sorted(ignores))]
