@@ -44,11 +44,12 @@ export class Drive implements Source {
     }
   }
 
-  async #lister(q: string): Promise<FichierDrive[]> {
+  async #lister(q: string, tri?: string): Promise<FichierDrive[]> {
     const fichiers: FichierDrive[] = [];
     let page: string | undefined;
     do {
       const p = new URLSearchParams({ q, pageSize: "1000", fields: "nextPageToken,files(id,name)" });
+      if (tri) p.set("orderBy", tri);
       if (page) p.set("pageToken", page);
       const r = await (await this.#appel(API + "files?" + p)).json() as { files: FichierDrive[]; nextPageToken?: string };
       fichiers.push(...r.files);
@@ -77,10 +78,13 @@ export class Drive implements Source {
   }
 
   async #racine(): Promise<string> {
-    const id = localStorage.getItem("bobine-racine");
-    if (id) return id;
+    return localStorage.getItem("bobine-racine") ?? this.#chercherRacine();
+  }
+
+  /** S'il y a plusieurs dossiers du même nom, le plus récent déjà prêt l'emporte. */
+  async #chercherRacine(): Promise<string> {
     const nom = this.dossier.replace(/[\\']/g, "\\$&");
-    const trouves = await this.#lister(`name = '${nom}' and mimeType = '${DOSSIER}' and trashed = false`);
+    const trouves = await this.#lister(`name = '${nom}' and mimeType = '${DOSSIER}' and trashed = false`, "createdTime desc");
     for (const d of trouves) {
       if ((await this.#enfants(d.id, true)).has("index.json")) {
         localStorage.setItem("bobine-racine", d.id);
@@ -128,6 +132,12 @@ export class Drive implements Source {
 
   async index(): Promise<LigneIndex[]> {
     void this.#noterCompte();
+    // Le dossier a pu être remplacé sur Drive depuis la dernière fois.
+    const avant = localStorage.getItem("bobine-racine"), racine = await this.#chercherRacine();
+    if (avant && avant !== racine) {
+      await this.oublierListes();
+      localStorage.setItem("bobine-racine", racine);
+    }
     const blob = await this.#telecharger("index.json");
     const index = lireIndex(JSON.parse(await blob.text()));
     await ecrireCache("index", blob);

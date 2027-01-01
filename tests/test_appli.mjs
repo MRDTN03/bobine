@@ -25,8 +25,12 @@ function fauxDrive() {
     if (d.limite-- > 0) return dire(403, { error: { errors: [{ reason: "userRateLimitExceeded" }] } });
     if (u.pathname.endsWith("/about")) return dire(200, { user: { emailAddress: "test@example.com" } });
     const f = u.pathname.match(/files\/(.+)$/);
+    if (f?.[1] === "vieil-index") return dire(200, index.slice(0, 1)); // reste lisible même à la corbeille
     if (f) return ids.has(f[1]) ? route.fulfill({ status: 200, headers: cors, contentType: "application/octet-stream", body: readFileSync(APP + "demo/" + ids.get(f[1])) }) : dire(404, {});
     const r = u.searchParams.get("q"); assert.match(r, /trashed = false/);
+    if (/^name = 'MesMemories'/.test(r)) assert.equal(u.searchParams.get("orderBy"), "createdTime desc");
+    if (d.ancien && /^name = /.test(r)) return dire(200, { files: [{ id: "ancien", name: "MesMemories" }] });
+    if (r.startsWith("'ancien'")) return dire(200, { files: [{ id: "vieil-index", name: "index.json" }] });
     if (/^name = 'MesMemories'/.test(r)) return dire(200, { files: d.absent ? [] : [{ id: "racine", name: "MesMemories" }] });
     const tout = enfants(ids.get(r.match(/^'(.+?)' in parents/)[1])), n = +(u.searchParams.get("pageToken") ?? 0);
     return dire(200, { files: tout.slice(n, n + 2), nextPageToken: n + 2 < tout.length ? String(n + 2) : undefined });
@@ -88,6 +92,12 @@ const TESTS = {
     assert.deepEqual(await page.evaluate(() => window.demandes[0]), { prompt: "", login_hint: "test@example.com" });
     d.jetonsValides.clear(); await glisser(page, -200, 0); await page.waitForTimeout(200); await page.goBack(); await page.tap("#reconnexion"); await page.waitForTimeout(400);
     await page.locator(".case").nth(2).tap(); await page.locator(".vue:not([inert]) img:not(.apercu)").waitFor(); assert.deepEqual(page.erreurs, []);
+  },
+  async "dossier remplacé sur Drive"() {
+    const { page, d } = await telephone(); d.ancien = true; await page.tap("#connexion"); await vignettes(page).first().or(page.locator(".case").first()).first().waitFor();
+    await page.waitForTimeout(300); assert.equal(await page.locator(".case").count(), 1);
+    d.ancien = false; await page.reload(); await vignettes(page).nth(5).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("bobine-racine")), "racine"); assert.deepEqual(page.erreurs, []);
   },
   async "messages : dossier absent, réseau coupé, pas configuré"() {
     let { page, d } = await telephone(); d.absent = true; await page.tap("#connexion"); await page.getByText("Aucun dossier « MesMemories »").waitFor();
